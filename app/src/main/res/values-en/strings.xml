@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Daisy Downloader</string>
+    <string name="share_target_label">Create EPUB</string>
+    <string name="open_link_label">Create EPUB with Daisy Downloader</string>
+
+    <string name="url_screen_title">Enter URL</string>
+    <string name="url_screen_description">Enter the URL of a page that contains links to audio files.</string>
+    <string name="url_input_label">Page URL</string>
+    <string name="url_input_placeholder">https://example.com/voice/</string>
+    <string name="next">Next</string>
+    <string name="url_invalid">Enter a URL that starts with http or https.</string>
+
+    <string name="options_title">Conversion settings</string>
+    <string name="options_target_url">Target page</string>
+    <string name="options_format_label">Output format</string>
+    <string name="format_multimedia">EPUB with audio (media overlays)</string>
+    <string name="format_multimedia_desc">Downloads the mp3 files on the page and creates an EPUB with synchronized audio.</string>
+    <string name="format_text_only">Text-only EPUB</string>
+    <string name="format_text_only_desc">Creates an EPUB containing the page text for text-to-speech reading.</string>
+    <string name="options_depth_label">Link depth to follow</string>
+    <string name="depth_0">0 (this page only)</string>
+    <string name="depth_1">1 (pages linked from this page)</string>
+    <string name="depth_2">2 (two levels deep)</string>
+    <string name="depth_3">3 (three levels deep)</string>
+    <string name="options_depth_hint">Audio links are collected from every page followed. Page links are followed only within the same site.</string>
+    <string name="start_conversion">Start</string>
+
+    <string name="progress_title">Creating EPUB</string>
+    <string name="phase_scanning">Scanning pages</string>
+    <string name="phase_scanning_detail">%1$d pages checked, %2$d audio files found</string>
+    <string name="phase_downloading">Downloading audio</string>
+    <string name="phase_downloading_detail">%1$d / %2$d files</string>
+    <string name="phase_building">Building EPUB</string>
+    <string name="phase_saving">Saving</string>
+    <string name="cancel">Cancel</string>
+    <string name="cancel_confirm_title">Cancel conversion?</string>
+    <string name="cancel_confirm_message">Downloaded temporary files will be deleted.</string>
+    <string name="cancel_confirm_yes">Cancel conversion</string>
+    <string name="cancel_confirm_no">Continue</string>
+
+    <string name="no_audio_title">No audio files found</string>
+    <string name="no_audio_message">No links to audio files were found on this page (depth %1$d). Try a greater depth or create a text-only EPUB.</string>
+    <string name="create_text_only">Create text-only EPUB</string>
+    <string name="back_to_options">Back to settings</string>
+
+    <string name="result_title">EPUB created</string>
+    <string name="result_saved_to">Saved to: %1$s</string>
+    <string name="result_chapters">Chapters: %1$d</string>
+    <string name="result_audio_failed">Audio files that failed to download: %1$d</string>
+    <string name="result_pages_skipped">Pages that could not be fetched: %1$d</string>
+    <string name="result_warnings">Warnings: %1$d</string>
+    <string name="open_with_reader">Open with reader</string>
+    <string name="share_epub">Share</string>
+    <string name="convert_another">Convert another page</string>
+
+    <string name="error_title">Error</string>
+    <string name="error_no_reader">No compatible reader app was found.</string>
+    <string name="error_share_unavailable">No app is available for sharing.</string>
+    <string name="error_all_audio_failed">None of the audio files could be downloaded.</string>
+    <string name="error_no_text">No text could be extracted.</string>
+    <string name="error_no_cached_scan">No scan result is available. Please try again.</string>
+
+    <string name="notification_channel_name">EPUB conversion progress</string>
+    <string name="notification_channel_description">Shows progress while an EPUB is being created.</string>
+    <string name="notification_title">Creating EPUB</string>
+    <string name="notification_preparing">Preparing…</string>
+    <string name="notification_cancel">Cancel</string>
+
+    <string name="default_book_title">Untitled</string>
+</resources>

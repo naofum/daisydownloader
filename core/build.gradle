@@ -1,0 +1,44 @@
+plugins {
+    alias(libs.plugins.android.library)
+    alias(libs.plugins.kotlin.android)
+}
+
+android {
+    namespace 'com.github.naofum.daisydownloader.core'
+    compileSdk 37
+    compileSdkMinor 2
+
+    defaultConfig {
+        minSdk 29
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    kotlinOptions {
+        jvmTarget = '17'
+    }
+    testOptions {
+        unitTests.returnDefaultValues = true
+    }
+}
+
+dependencies {
+    api libs.okhttp
+    api libs.jsoup
+    implementation libs.slf4j.api
+    // 改修版 epublib（NCXDocument / PackageDocumentWriter）が参照する StAX API
+    implementation libs.stax.api
+    implementation libs.kotlinx.coroutines.core
+    implementation(libs.jlayer) {
+        // JLayer がテスト用の古い JUnit 3.8.2 を推移依存で持ち込むため除外する
+        exclude group: 'junit', module: 'junit'
+    }
+
+    testImplementation libs.junit
+    testImplementation libs.okhttp.mockwebserver
+    testImplementation libs.kxml2
+    testImplementation libs.slf4j.simple
+    testImplementation libs.kotlinx.coroutines.test
+}
