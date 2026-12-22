@@ -27,6 +27,8 @@
     <string name="start_conversion">Start</string>
 
     <string name="progress_title">Creating EPUB</string>
+    <string name="progress_percent_label">Overall progress</string>
+    <string name="progress_percent">%1$d%%</string>
     <string name="phase_scanning">Scanning pages</string>
     <string name="phase_scanning_detail">%1$d pages checked, %2$d audio files found</string>
     <string name="phase_downloading">Downloading audio</string>
@@ -64,8 +66,45 @@
     <string name="notification_channel_name">EPUB conversion progress</string>
     <string name="notification_channel_description">Shows progress while an EPUB is being created.</string>
     <string name="notification_title">Creating EPUB</string>
+    <string name="notification_progress_text">%1$s (%2$d%%)</string>
     <string name="notification_preparing">Preparing…</string>
     <string name="notification_cancel">Cancel</string>
 
     <string name="default_book_title">Untitled</string>
+    <string name="audio_title_fallback">Audio %1$d</string>
+    <string name="result_warning_item">• %1$s</string>
+
+    <string name="menu_help">Help</string>
+    <string name="menu_about">About</string>
+    <string name="back">Back</string>
+
+    <string name="help_title">Help</string>
+    <string name="help_overview_title">About this app</string>
+    <string name="help_overview_body">This app converts web pages that contain links to audio files (mp3) into EPUB 3 books (multimedia with audio or text only) and saves them on your device. It can help with reading for people with visual impairments and with creating audio study materials.</string>
+    <string name="help_share_title">Open from the Share menu (recommended)</string>
+    <string name="help_share_body">1. Open the page you want to convert in a browser such as Chrome.\n2. Tap Share in the browser menu. You can also long-press a link and choose Share.\n3. Choose Daisy Downloader from the list of apps. It may appear as Create EPUB.\n4. The conversion settings screen opens with the page URL filled in.\n\nBoth sharing the whole page and sharing just a link are supported. The app starts when the shared content contains an http or https URL.\n\nYou can also open a link with this app using Open with in the browser.</string>
+    <string name="help_manual_title">Start the app directly</string>
+    <string name="help_manual_body">1. Open Daisy Downloader from the home screen or app list.\n2. Enter the URL of a page that contains links to audio files.\n3. Tap Next to go to the conversion settings screen.</string>
+    <string name="help_settings_title">Conversion settings</string>
+    <string name="help_settings_body">Output format:\n  EPUB with audio (media overlays) downloads the mp3 files on the page and creates an EPUB with synchronized audio.\n  Text-only EPUB collects the page text so it can be read aloud.\n\nLink depth to follow:\n  0 follows only the shared page. 1 to 3 also follows linked pages up to that depth. Audio links are collected from every page that is followed. Page links are followed only within the same site, while audio files may come from another site.\n\nChoose your settings and tap Start.</string>
+    <string name="help_progress_title">While the EPUB is being created</string>
+    <string name="help_progress_body">The app scans pages, downloads audio, builds the EPUB, and saves it, showing progress as it goes. Conversion continues in the background if you switch to another app or turn off the screen.\n\nTo stop, tap Cancel on the screen or Cancel in the notification. After you confirm, the conversion stops and temporary files are deleted.</string>
+    <string name="help_result_title">When conversion finishes</string>
+    <string name="help_result_body">The EPUB is saved in the Download/DaisyDownloader folder on your device.\n\nOpen with reader: opens the EPUB in a compatible reader app such as androiddaisyreader.\nShare: sends the EPUB to another app.\nConvert another page: converts a different page.\n\nIf you choose EPUB with audio and no audio links are found, a warning appears. Choose Create text-only EPUB to build a text-only book from the pages already fetched.\n\nIf some audio files or pages could not be fetched, conversion continues and the result screen shows how many failed.</string>
+    <string name="help_notes_title">Notes</string>
+    <string name="help_notes_body">Audio files are collected from links ending in .mp3.\nAn internet connection is required.\nOn Android 13 and later, the app may ask for notification permission to show progress. Conversion continues even if you decline.\nPlease respect copyright and use the app only within the permissions granted by the rights holders.</string>
+
+    <string name="about_title">About</string>
+    <string name="about_version">Version %1$s (build %2$d)</string>
+    <string name="about_app_description">An Android app that converts audio files on web pages into EPUB 3 books and saves them on your device.</string>
+    <string name="about_format_label">Supported format</string>
+    <string name="about_format_value">EPUB 3 (multimedia with audio / text only)</string>
+    <string name="about_save_location_label">Save location</string>
+    <string name="about_license_label">License</string>
+    <string name="about_license_value">GPLv3</string>
+    <string name="about_license_body">This app is released under the GPLv3 license. EPUB generation uses a modified version of epublib following the approach of androiddaisyreader.</string>
+
+    <string name="error_save_location_create">Could not create the save location.</string>
+    <string name="error_save_location_open">Could not open the save location.</string>
+    <string name="error_save_failed">Failed to save the file.</string>
 </resources>

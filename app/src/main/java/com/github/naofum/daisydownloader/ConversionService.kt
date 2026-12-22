@@ -34,7 +34,6 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.time.LocalDate
 import java.util.UUID
-import kotlin.math.roundToInt
 
 /**
  * 探索・音声ダウンロード・EPUB 作成・保存を実行するフォアグラウンドサービス。
@@ -149,8 +148,13 @@ class ConversionService : Service() {
         publish(ConversionState.Scanning(), forceNotify = true)
 
         val crawler = PageCrawler(OkHttpPageFetcher())
-        val crawl = crawler.crawl(request.url, request.depth) { pages, audio ->
-            publish(ConversionState.Scanning(pages, audio), forceNotify = false)
+        var scanFraction = 0f
+        val crawl = crawler.crawl(request.url, request.depth) { pages, audio, pending ->
+            val knownPages = pages + pending
+            val raw = if (knownPages <= 0) 1f else pages.toFloat() / knownPages
+            // 探索中に新しいリンクが見つかると分母が増えるため、進捗が後戻りしないように最大値を保つ
+            scanFraction = maxOf(scanFraction, raw).coerceIn(0f, 1f)
+            publish(ConversionState.Scanning(pages, audio, scanFraction), forceNotify = false)
         }
         coordinator.rememberScan(request, crawl)
 
@@ -161,11 +165,13 @@ class ConversionService : Service() {
             }
             val initial = ConversionState.Downloading(0, crawl.audioLinks.size, 0f)
             publish(initial, forceNotify = true)
+            var downloadFraction = 0f
             val downloadResult = AudioDownloader().downloadAll(
                 links = crawl.audioLinks,
                 audioDir = File(workDir, "audio"),
             ) { completed, total, fraction ->
-                publish(ConversionState.Downloading(completed, total, fraction), forceNotify = false)
+                downloadFraction = maxOf(downloadFraction, fraction).coerceIn(0f, 1f)
+                publish(ConversionState.Downloading(completed, total, downloadFraction), forceNotify = false)
             }
             if (downloadResult.downloaded.isEmpty()) {
                 coordinator.updateState(ConversionState.Failed(getString(R.string.error_all_audio_failed)))
@@ -195,7 +201,7 @@ class ConversionService : Service() {
         publish(ConversionState.Building(EpubFormat.MULTIMEDIA), forceNotify = true)
         val chapters = downloadResult.downloaded.mapIndexed { index, audio ->
             MultimediaChapter(
-                title = audio.link.title.ifBlank { "音声${index + 1}" },
+                title = audio.link.title.ifBlank { getString(R.string.audio_title_fallback, index + 1) },
                 audioFile = audio.file,
             )
         }
@@ -305,8 +311,8 @@ class ConversionService : Service() {
     }
 
     private fun notificationKey(state: ConversionState): String = when (state) {
-        is ConversionState.Scanning -> "scan:${state.pagesScanned}:${state.audioFound}"
-        is ConversionState.Downloading -> "dl:${state.completed}:${state.total}:${(state.fraction * 100).roundToInt()}"
+        is ConversionState.Scanning -> "scan:${state.pagesScanned}:${state.audioFound}:${state.overallPercent()}"
+        is ConversionState.Downloading -> "dl:${state.completed}:${state.total}:${state.overallPercent()}"
         is ConversionState.Building -> "build:${state.format}"
         is ConversionState.Saving -> "save:${state.format}"
         else -> state.javaClass.simpleName
@@ -323,32 +329,18 @@ class ConversionService : Service() {
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
 
-        when (state) {
-            is ConversionState.Scanning -> {
-                builder.setContentText(
-                    getString(R.string.phase_scanning_detail, state.pagesScanned, state.audioFound),
-                )
-                builder.setProgress(0, 0, true)
-            }
-            is ConversionState.Downloading -> {
-                builder.setContentText(
-                    getString(R.string.phase_downloading_detail, state.completed, state.total),
-                )
-                builder.setProgress(100, (state.fraction * 100).roundToInt().coerceIn(0, 100), false)
-            }
-            is ConversionState.Building -> {
-                builder.setContentText(getString(R.string.phase_building))
-                builder.setProgress(0, 0, true)
-            }
-            is ConversionState.Saving -> {
-                builder.setContentText(getString(R.string.phase_saving))
-                builder.setProgress(0, 0, true)
-            }
-            else -> {
-                builder.setContentText(getString(R.string.notification_preparing))
-                builder.setProgress(0, 0, true)
-            }
+        val baseText = when (state) {
+            is ConversionState.Scanning ->
+                getString(R.string.phase_scanning_detail, state.pagesScanned, state.audioFound)
+            is ConversionState.Downloading ->
+                getString(R.string.phase_downloading_detail, state.completed, state.total)
+            is ConversionState.Building -> getString(R.string.phase_building)
+            is ConversionState.Saving -> getString(R.string.phase_saving)
+            else -> getString(R.string.notification_preparing)
         }
+        val percent = state.overallPercent()
+        builder.setContentText(getString(R.string.notification_progress_text, baseText, percent))
+        builder.setProgress(100, percent, false)
         builder.addAction(0, getString(R.string.notification_cancel), cancelPendingIntent())
         return builder.build()
     }

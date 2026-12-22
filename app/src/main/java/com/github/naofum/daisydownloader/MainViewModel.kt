@@ -24,6 +24,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val format: EpubFormat = EpubFormat.MULTIMEDIA,
         val depth: Int = 0,
         val showOptions: Boolean = false,
+        val shareRequestId: Int = 0,
     )
 
     private val _setup = MutableStateFlow(SetupState())
@@ -39,11 +40,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         if (action != Intent.ACTION_SEND && action != Intent.ACTION_VIEW) return
         if (coordinator.isJobActive()) return
         val url = extractSharedUrl(intent)
+        val shareRequestId = _setup.value.shareRequestId + 1
         coordinator.reset()
         _setup.value = if (url != null) {
-            SetupState(url = url, showOptions = true)
+            SetupState(url = url, showOptions = true, shareRequestId = shareRequestId)
         } else {
-            SetupState()
+            SetupState(shareRequestId = shareRequestId)
         }
     }
 

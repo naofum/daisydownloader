@@ -51,10 +51,10 @@ object EpubStore {
             put(MediaStore.Downloads.IS_PENDING, 1)
         }
         val uri = resolver.insert(collection, values)
-            ?: throw IOException("保存先を作成できませんでした")
+            ?: throw IOException(context.getString(R.string.error_save_location_create))
         try {
             val output = resolver.openOutputStream(uri)
-                ?: throw IOException("保存先を開けませんでした")
+                ?: throw IOException(context.getString(R.string.error_save_location_open))
             output.use { out ->
                 sourceFile.inputStream().use { input -> input.copyTo(out) }
             }
@@ -62,7 +62,11 @@ object EpubStore {
             resolver.update(uri, done, null, null)
         } catch (e: Exception) {
             runCatching { resolver.delete(uri, null, null) }
-            throw if (e is IOException) e else IOException(e.message ?: "保存に失敗しました", e)
+            throw if (e is IOException) {
+                e
+            } else {
+                IOException(e.message ?: context.getString(R.string.error_save_failed), e)
+            }
         }
 
         val actualName = runCatching {

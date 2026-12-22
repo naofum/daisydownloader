@@ -21,12 +21,12 @@ class PageCrawler(
     /**
      * @param startUrl 共有された URL
      * @param depth 0..3（範囲外は丸める）
-     * @param onPageScanned ページを 1 件走査するごとに呼ばれる（走査済みページ数, 発見済み音声数）
+     * @param onPageScanned ページを 1 件走査するごとに呼ばれる（走査済みページ数, 発見済み音声数, 未処理のページ数）
      */
     suspend fun crawl(
         startUrl: String,
         depth: Int,
-        onPageScanned: (pagesScanned: Int, audioFound: Int) -> Unit = { _, _ -> },
+        onPageScanned: (pagesScanned: Int, audioFound: Int, pagesPending: Int) -> Unit = { _, _, _ -> },
     ): CrawlResult {
         val rawStart = startUrl.trim()
         // 共有 URL 自体が音声ファイルの場合
@@ -77,12 +77,14 @@ class PageCrawler(
                     throw IOException("ページを取得できませんでした: ${e.message ?: e.javaClass.simpleName}", e)
                 }
                 warnings += "ページを取得できませんでした（スキップ）: ${item.url}"
+                onPageScanned(pages.size, allAudio.size, queue.size)
                 continue
             }
             currentCoroutineContext().ensureActive()
 
             val finalUrl = UrlUtils.normalizePageUrl(fetched.finalUrl) ?: item.url
             if (finalUrl != item.url && !visited.add(finalUrl)) {
+                onPageScanned(pages.size, allAudio.size, queue.size)
                 continue
             }
 
@@ -93,6 +95,7 @@ class PageCrawler(
                     throw IOException("ページを解析できませんでした: ${e.message ?: e.javaClass.simpleName}", e)
                 }
                 warnings += "ページを解析できませんでした（スキップ）: $item.url"
+                onPageScanned(pages.size, allAudio.size, queue.size)
                 continue
             }
 
@@ -112,8 +115,6 @@ class PageCrawler(
                 audioLinks = scan.audioLinks,
                 blocks = scan.blocks,
             )
-            onPageScanned(pages.size, allAudio.size)
-
             if (item.depth < maxDepth) {
                 for (link in scan.pageLinks) {
                     currentCoroutineContext().ensureActive()
@@ -128,6 +129,7 @@ class PageCrawler(
                     queue.add(QueueItem(link, item.depth + 1))
                 }
             }
+            onPageScanned(pages.size, allAudio.size, queue.size)
         }
 
         if (limitReached) {

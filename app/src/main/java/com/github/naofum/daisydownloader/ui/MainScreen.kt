@@ -8,7 +8,6 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -59,6 +58,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -69,8 +69,11 @@ import com.github.naofum.daisydownloader.ConversionRequest
 import com.github.naofum.daisydownloader.ConversionResult
 import com.github.naofum.daisydownloader.ConversionState
 import com.github.naofum.daisydownloader.EpubFormat
+import com.github.naofum.daisydownloader.EpubStore
 import com.github.naofum.daisydownloader.MainViewModel
 import com.github.naofum.daisydownloader.R
+import com.github.naofum.daisydownloader.overallPercent
+import com.github.naofum.daisydownloader.overallProgress
 
 @Composable
 fun MainScreen(
@@ -104,51 +107,299 @@ fun MainScreen(
         }
     }
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .windowInsetsPadding(WindowInsets.safeDrawing),
+    var subScreen by remember { mutableStateOf(SubScreen.NONE) }
+
+    // 共有などで新しい URL を受け取ったら、ヘルプ・バージョン情報の表示を閉じる。
+    LaunchedEffect(setup.shareRequestId) {
+        subScreen = SubScreen.NONE
+    }
+
+    // Surface が背景色に対応する文字色（LocalContentColor）を設定する。
+    // 暗いテーマでも文字が黒くならず読めるようにするため、必ず Surface で包む。
+    Surface(
+        modifier = Modifier.fillMaxSize(),
+        color = MaterialTheme.colorScheme.background,
     ) {
-        when (val state = jobState) {
-            is ConversionState.Scanning,
-            is ConversionState.Downloading,
-            is ConversionState.Building,
-            is ConversionState.Saving,
-            -> RunningScreen(
-                state = state,
-                onCancel = { viewModel.onCancelConfirmed() },
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .windowInsetsPadding(WindowInsets.safeDrawing),
+        ) {
+            AppHeader(
+                onOpenHelp = { subScreen = SubScreen.HELP },
+                onOpenAbout = { subScreen = SubScreen.ABOUT },
             )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+            ) {
+                when (subScreen) {
+                    SubScreen.HELP -> HelpScreen(onBack = { subScreen = SubScreen.NONE })
+                    SubScreen.ABOUT -> AboutScreen(onBack = { subScreen = SubScreen.NONE })
+                    SubScreen.NONE -> when (val state = jobState) {
+                        is ConversionState.Scanning,
+                        is ConversionState.Downloading,
+                        is ConversionState.Building,
+                        is ConversionState.Saving,
+                        -> RunningScreen(
+                            state = state,
+                            onCancel = { viewModel.onCancelConfirmed() },
+                        )
 
-            is ConversionState.Completed -> ResultScreen(
-                result = state.result,
-                onOpenReader = onOpenReader,
-                onShare = onShareEpub,
-                onConvertAnother = { viewModel.onConvertAnother() },
-            )
+                        is ConversionState.Completed -> ResultScreen(
+                            result = state.result,
+                            onOpenReader = onOpenReader,
+                            onShare = onShareEpub,
+                            onConvertAnother = { viewModel.onConvertAnother() },
+                        )
 
-            else -> {
-                if (setup.showOptions) {
-                    OptionsScreen(
-                        setup = setup,
-                        awaiting = (state as? ConversionState.AwaitingAudioDecision)?.request,
-                        errorMessage = (state as? ConversionState.Failed)?.message,
-                        onFormatSelected = { viewModel.onFormatSelected(it) },
-                        onDepthSelected = { viewModel.onDepthSelected(it) },
-                        onStart = { runWithNotificationPermission { viewModel.onStartConversion() } },
-                        onCreateTextOnly = { runWithNotificationPermission { viewModel.onCreateTextOnly() } },
-                        onBackToOptions = { viewModel.onBackToOptions() },
-                        onBackToUrl = { viewModel.onBackToUrl() },
-                    )
-                } else {
-                    UrlInputScreen(
-                        setup = setup,
-                        onUrlChanged = { viewModel.onUrlChanged(it) },
-                        onNext = { viewModel.onNextFromUrl() },
-                    )
+                        else -> {
+                            if (setup.showOptions) {
+                                OptionsScreen(
+                                    setup = setup,
+                                    awaiting = (state as? ConversionState.AwaitingAudioDecision)?.request,
+                                    errorMessage = (state as? ConversionState.Failed)?.message,
+                                    onFormatSelected = { viewModel.onFormatSelected(it) },
+                                    onDepthSelected = { viewModel.onDepthSelected(it) },
+                                    onStart = { runWithNotificationPermission { viewModel.onStartConversion() } },
+                                    onCreateTextOnly = { runWithNotificationPermission { viewModel.onCreateTextOnly() } },
+                                    onBackToOptions = { viewModel.onBackToOptions() },
+                                    onBackToUrl = { viewModel.onBackToUrl() },
+                                )
+                            } else {
+                                UrlInputScreen(
+                                    setup = setup,
+                                    onUrlChanged = { viewModel.onUrlChanged(it) },
+                                    onNext = { viewModel.onNextFromUrl() },
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }
+    }
+}
+
+private enum class SubScreen { NONE, HELP, ABOUT }
+
+// ----------------------------------------------------------------------
+// 共通ヘッダー（アプリ名・ヘルプ・バージョン情報）
+// ----------------------------------------------------------------------
+
+@Composable
+private fun AppHeader(
+    onOpenHelp: () -> Unit,
+    onOpenAbout: () -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 24.dp, end = 24.dp, top = 12.dp),
+    ) {
+        Text(
+            text = stringResource(R.string.app_name),
+            style = MaterialTheme.typography.titleLarge,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.semantics { heading() },
+        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            TextButton(
+                onClick = onOpenHelp,
+                modifier = Modifier.heightIn(min = 56.dp),
+            ) {
+                Text(stringResource(R.string.menu_help))
+            }
+            TextButton(
+                onClick = onOpenAbout,
+                modifier = Modifier.heightIn(min = 56.dp),
+            ) {
+                Text(stringResource(R.string.menu_about))
+            }
+        }
+        HorizontalDivider()
+    }
+}
+
+// ----------------------------------------------------------------------
+// ヘルプ画面
+// ----------------------------------------------------------------------
+
+@Composable
+private fun HelpScreen(onBack: () -> Unit) {
+    BackHandler(onBack = onBack)
+    val focusRequester = remember { FocusRequester() }
+    LaunchedEffect(Unit) { focusRequester.requestFocus() }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(24.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp),
+    ) {
+        Text(
+            text = stringResource(R.string.help_title),
+            style = MaterialTheme.typography.titleLarge,
+            modifier = Modifier
+                .focusRequester(focusRequester)
+                .focusable()
+                .semantics { heading() },
+        )
+        HelpSection(
+            title = stringResource(R.string.help_overview_title),
+            body = stringResource(R.string.help_overview_body),
+        )
+        HelpSection(
+            title = stringResource(R.string.help_share_title),
+            body = stringResource(R.string.help_share_body),
+        )
+        HelpSection(
+            title = stringResource(R.string.help_manual_title),
+            body = stringResource(R.string.help_manual_body),
+        )
+        HelpSection(
+            title = stringResource(R.string.help_settings_title),
+            body = stringResource(R.string.help_settings_body),
+        )
+        HelpSection(
+            title = stringResource(R.string.help_progress_title),
+            body = stringResource(R.string.help_progress_body),
+        )
+        HelpSection(
+            title = stringResource(R.string.help_result_title),
+            body = stringResource(R.string.help_result_body),
+        )
+        HelpSection(
+            title = stringResource(R.string.help_notes_title),
+            body = stringResource(R.string.help_notes_body),
+        )
+        Spacer(Modifier.height(8.dp))
+        Button(
+            onClick = onBack,
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 60.dp),
+        ) {
+            Text(stringResource(R.string.back))
+        }
+    }
+}
+
+@Composable
+private fun HelpSection(title: String, body: String) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.semantics { heading() },
+        )
+        Text(
+            text = body,
+            style = MaterialTheme.typography.bodyLarge,
+        )
+    }
+}
+
+// ----------------------------------------------------------------------
+// バージョン情報画面
+// ----------------------------------------------------------------------
+
+@Composable
+private fun AboutScreen(onBack: () -> Unit) {
+    BackHandler(onBack = onBack)
+    val context = LocalContext.current
+    val packageInfo = remember(context) {
+        runCatching { context.packageManager.getPackageInfo(context.packageName, 0) }.getOrNull()
+    }
+    val versionName = packageInfo?.versionName ?: "-"
+    val versionCode = packageInfo?.longVersionCode ?: 0L
+    val focusRequester = remember { FocusRequester() }
+    LaunchedEffect(Unit) { focusRequester.requestFocus() }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(24.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Text(
+            text = stringResource(R.string.about_title),
+            style = MaterialTheme.typography.titleLarge,
+            modifier = Modifier
+                .focusRequester(focusRequester)
+                .focusable()
+                .semantics { heading() },
+        )
+        Surface(
+            shape = MaterialTheme.shapes.medium,
+            color = MaterialTheme.colorScheme.surfaceVariant,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.app_name),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                Text(
+                    text = stringResource(R.string.about_version, versionName, versionCode),
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+                Text(
+                    text = stringResource(R.string.about_app_description),
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+            }
+        }
+        AboutRow(
+            label = stringResource(R.string.about_format_label),
+            value = stringResource(R.string.about_format_value),
+        )
+        AboutRow(
+            label = stringResource(R.string.about_save_location_label),
+            value = EpubStore.RELATIVE_PATH,
+        )
+        AboutRow(
+            label = stringResource(R.string.about_license_label),
+            value = stringResource(R.string.about_license_value),
+        )
+        Text(
+            text = stringResource(R.string.about_license_body),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(8.dp))
+        Button(
+            onClick = onBack,
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 60.dp),
+        ) {
+            Text(stringResource(R.string.back))
+        }
+    }
+}
+
+@Composable
+private fun AboutRow(label: String, value: String) {
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodyLarge,
+        )
     }
 }
 
@@ -431,8 +682,8 @@ private fun RunningScreen(
     val focusRequester = remember { FocusRequester() }
     LaunchedEffect(Unit) { focusRequester.requestFocus() }
 
-    var determinate = false
-    var fraction = 0f
+    val fraction = state.overallProgress().coerceIn(0f, 1f)
+    val percentText = stringResource(R.string.progress_percent, state.overallPercent())
     val phaseLabel: String
     val detailLabel: String
     when (state) {
@@ -443,8 +694,6 @@ private fun RunningScreen(
         is ConversionState.Downloading -> {
             phaseLabel = stringResource(R.string.phase_downloading)
             detailLabel = stringResource(R.string.phase_downloading_detail, state.completed, state.total)
-            determinate = true
-            fraction = state.fraction.coerceIn(0f, 1f)
         }
         is ConversionState.Building -> {
             phaseLabel = stringResource(R.string.phase_building)
@@ -468,40 +717,57 @@ private fun RunningScreen(
         modifier = Modifier
             .fillMaxSize()
             .padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(24.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Text(
-            text = stringResource(R.string.progress_title),
-            style = MaterialTheme.typography.titleLarge,
+        Column(
             modifier = Modifier
-                .focusRequester(focusRequester)
-                .focusable()
-                .semantics { heading() },
-        )
-        // 段階が変わったときだけ読み上げられるよう、ライブリージョンは段階名にのみ付ける
-        Text(
-            text = phaseLabel,
-            style = MaterialTheme.typography.headlineSmall,
-            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-        )
-        if (determinate) {
+                .weight(1f)
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(20.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.progress_title),
+                style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier
+                    .focusRequester(focusRequester)
+                    .focusable()
+                    .semantics { heading() },
+            )
+            // 段階が変わったときだけ読み上げられるよう、ライブリージョンは段階名にのみ付ける
+            Text(
+                text = phaseLabel,
+                style = MaterialTheme.typography.headlineSmall,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Bottom,
+            ) {
+                Text(
+                    text = stringResource(R.string.progress_percent_label),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    text = percentText,
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold,
+                )
+            }
             LinearProgressIndicator(
                 progress = { fraction },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(16.dp),
+                    .height(16.dp)
+                    .semantics { stateDescription = percentText },
             )
-        } else {
-            LinearProgressIndicator(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(16.dp),
-            )
+            if (detailLabel.isNotEmpty()) {
+                Text(text = detailLabel, style = MaterialTheme.typography.bodyLarge)
+            }
         }
-        if (detailLabel.isNotEmpty()) {
-            Text(text = detailLabel, style = MaterialTheme.typography.bodyLarge)
-        }
-        Spacer(Modifier.weight(1f))
+        // 文字サイズが大きい端末でも常に押せるよう、キャンセルはスクロール領域の外に固定する
         Button(
             onClick = { showCancelDialog = true },
             modifier = Modifier
@@ -604,7 +870,10 @@ private fun ResultScreen(
                         style = MaterialTheme.typography.bodyMedium,
                     )
                     for (warning in result.warnings.take(3)) {
-                        Text(text = "・$warning", style = MaterialTheme.typography.bodyMedium)
+                        Text(
+                            text = stringResource(R.string.result_warning_item, warning),
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
                     }
                 }
             }
