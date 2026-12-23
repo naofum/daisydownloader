@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- テーマアイコン用のモノクロレイヤー。花びらと、矢印をくり抜いた中心。 -->
+    <group android:pivotX="54" android:pivotY="54" android:rotation="0">
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M46.8,32.4 A7.2,10 0 1,0 61.2,32.4 A7.2,10 0 1,0 46.8,32.4 Z" />
+    </group>
+    <group android:pivotX="54" android:pivotY="54" android:rotation="45">
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M46.8,32.4 A7.2,10 0 1,0 61.2,32.4 A7.2,10 0 1,0 46.8,32.4 Z" />
+    </group>
+    <group android:pivotX="54" android:pivotY="54" android:rotation="90">
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M46.8,32.4 A7.2,10 0 1,0 61.2,32.4 A7.2,10 0 1,0 46.8,32.4 Z" />
+    </group>
+    <group android:pivotX="54" android:pivotY="54" android:rotation="135">
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M46.8,32.4 A7.2,10 0 1,0 61.2,32.4 A7.2,10 0 1,0 46.8,32.4 Z" />
+    </group>
+    <group android:pivotX="54" android:pivotY="54" android:rotation="180">
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M46.8,32.4 A7.2,10 0 1,0 61.2,32.4 A7.2,10 0 1,0 46.8,32.4 Z" />
+    </group>
+    <group android:pivotX="54" android:pivotY="54" android:rotation="225">
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M46.8,32.4 A7.2,10 0 1,0 61.2,32.4 A7.2,10 0 1,0 46.8,32.4 Z" />
+    </group>
+    <group android:pivotX="54" android:pivotY="54" android:rotation="270">
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M46.8,32.4 A7.2,10 0 1,0 61.2,32.4 A7.2,10 0 1,0 46.8,32.4 Z" />
+    </group>
+    <group android:pivotX="54" android:pivotY="54" android:rotation="315">
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M46.8,32.4 A7.2,10 0 1,0 61.2,32.4 A7.2,10 0 1,0 46.8,32.4 Z" />
+    </group>
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M54,40.5 A13.5,13.5 0 1,0 54,67.5 A13.5,13.5 0 1,0 54,40.5 Z M52.0,44.0 H56.0 A1.2,1.2 0 0,1 57.2,45.2 V54.5 H62.2 L54.0,63.6 L45.8,54.5 H50.8 V45.2 A1.2,1.2 0 0,1 52.0,44.0 Z" />
+</vector>
